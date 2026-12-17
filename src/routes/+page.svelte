@@ -1,11 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { createClient } from '@supabase/supabase-js';
-
-	const SUPABASE_URL = 'https://supabase.co';
-	const SUPABASE_ANON_KEY = 'sb_publishable_oDdxcq7CdO9Ww-L3nWZ1qw_e56C9bgp';
-
-	const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+	import { sb } from '../lib/supabase';
 
 	interface User {
 		id: string;
