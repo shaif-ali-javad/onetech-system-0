@@ -1,1 +1,1 @@
-globalThis.__sveltekit_3bhjf9={base:location.pathname.split(`/`).slice(0,-1).join(`/`),env:{},version:`1797544156593`},self.addEventListener(`install`,()=>self.skipWaiting()),self.addEventListener(`activate`,e=>e.waitUntil(self.clients.claim()));
+globalThis.__sveltekit_1jtyqvo={base:location.pathname.split(`/`).slice(0,-1).join(`/`),env:{},version:`1797544359560`},self.addEventListener(`install`,()=>self.skipWaiting()),self.addEventListener(`activate`,e=>e.waitUntil(self.clients.claim()));
