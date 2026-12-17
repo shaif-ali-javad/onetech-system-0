@@ -1,0 +1,1 @@
+globalThis.__sveltekit_1aod5zo={base:location.pathname.split(`/`).slice(0,-1).join(`/`),env:{},version:`1797543951341`},self.addEventListener(`install`,()=>self.skipWaiting()),self.addEventListener(`activate`,e=>e.waitUntil(self.clients.claim())),self.addEventListener(`fetch`,()=>{});
