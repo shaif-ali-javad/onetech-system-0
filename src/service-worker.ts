@@ -3,4 +3,3 @@ self.addEventListener('install', () => (self as unknown as ServiceWorkerGlobalSc
 self.addEventListener('activate', (e) =>
 	e.waitUntil((self as unknown as ServiceWorkerGlobalScope).clients.claim())
 );
-self.addEventListener('fetch', () => {});
