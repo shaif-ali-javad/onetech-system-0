@@ -1,4 +1,1 @@
-<svg xmlns="http://w3.org" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2563eb"/>
-  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="220" fill="#ffffff">OT</text>
-</svg>
+<svg xmlns="http://w3.org" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><text x="256" y="276" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="220" fill="#ffffff">OT</text></svg>
