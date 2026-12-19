@@ -13,10 +13,8 @@
 		e.preventDefault();
 		errorMsg = '';
 		busy = true;
-
 		const loggedInUser = await loginUser(email, password);
 		busy = false;
-
 		if (!loggedInUser) {
 			errorMsg = 'Invalid email or password.';
 			return;
@@ -25,50 +23,46 @@
 	}
 </script>
 
-<div class="auth-wrapper">
-	<div class="auth-card">
-		<div class="brand">
-			<h1>OneTech</h1>
-			<p>Work Management System</p>
+<div class="min-h-dvh flex items-center justify-center p-4 bg-slate-100 text-slate-800">
+	<div class="w-full max-w-sm bg-white p-7 rounded-2xl border border-slate-200 shadow-sm">
+		<div class="text-center mb-6">
+			<h1 class="text-2xl font-bold text-slate-900">OneTech</h1>
+			<p class="text-sm text-slate-500 mt-1">Work Management System</p>
 		</div>
 
 		{#if errorMsg}
-			<div class="alert error">{errorMsg}</div>
+			<div class="p-3 mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">{errorMsg}</div>
 		{/if}
 
-		<form onsubmit={handleSubmit} class="stack">
-			<label>
+		<form onsubmit={handleSubmit} class="flex flex-col gap-3.5">
+			<label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
 				<span>Email</span>
 				<input
 					type="email"
 					bind:value={email}
 					autocapitalize="none"
-					style="text-transform: lowercase;"
+					class="w-full min-h-11 px-3 py-2 text-base lowercase border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
 					placeholder="admin@local.test"
 					required
 				/>
 			</label>
-			<label>
+			<label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
 				<span>Password</span>
-				<input type="password" bind:value={password} placeholder="••••••••" required />
+				<input
+					type="password"
+					bind:value={password}
+					class="w-full min-h-11 px-3 py-2 text-base border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+					placeholder="••••••••"
+					required
+				/>
 			</label>
-			<button type="submit" class="btn-primary" disabled={busy}>
+			<button
+				type="submit"
+				disabled={busy}
+				class="w-full min-h-11 mt-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold rounded-lg cursor-pointer"
+			>
 				{busy ? 'Logging in...' : 'Log in'}
 			</button>
 		</form>
 	</div>
 </div>
-
-<style>
-	.auth-wrapper { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
-	.auth-card { background: #fff; width: 100%; max-width: 400px; padding: 1.75rem; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); }
-	.brand { text-align: center; margin-bottom: 1.5rem; }
-	.brand h1 { margin: 0; font-size: 1.5rem; }
-	.brand p { margin: 0.25rem 0 0; font-size: 0.875rem; color: #64748b; }
-	.stack { display: flex; flex-direction: column; gap: 0.75rem; }
-	label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; font-weight: 500; }
-	input { width: 100%; min-height: 44px; padding: 0.65rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
-	.btn-primary { width: 100%; min-height: 46px; margin-top: 0.25rem; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-	.btn-primary:disabled { opacity: 0.6; }
-	.alert.error { padding: 0.7rem 0.85rem; border-radius: 8px; font-size: 0.875rem; margin-bottom: 0.75rem; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-</style>

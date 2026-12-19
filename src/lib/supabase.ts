@@ -14,3 +14,23 @@ export interface Task {
 	assigned_to: string | null;
 	status: 'pending' | 'done';
 }
+
+export interface LineItem {
+	name: string;
+	qty: number;
+	price: number;
+}
+
+export interface SalesDoc {
+	id: string;
+	doc_number: string;
+	type: 'quotation' | 'invoice';
+	client_name: string;
+	client_phone?: string;
+	items: LineItem[];
+	vat_rate: number;
+	total: number;
+	status: 'draft' | 'sent' | 'paid';
+	created_by: string | null;
+	created_at?: string;
+}

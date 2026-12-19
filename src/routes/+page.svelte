@@ -9,8 +9,16 @@
 	let loading = $state(true);
 
 	onMount(async () => {
-		user = await restoreSession();
-		loading = false;
+		try {
+			if ('serviceWorker' in navigator) {
+				navigator.serviceWorker.addEventListener('controllerchange', () => {
+					window.location.reload();
+				});
+			}
+			user = await restoreSession();
+		} finally {
+			loading = false;
+		}
 	});
 
 	function handleLogout() {
@@ -20,15 +28,11 @@
 </script>
 
 {#if loading}
-	<div class="loader">Loading OneTech...</div>
+	<div class="min-h-dvh flex items-center justify-center bg-slate-100 text-slate-500">
+		Loading OneTech...
+	</div>
 {:else if !user}
 	<Login onLogin={(u) => (user = u)} />
 {:else}
 	<Dashboard {user} onLogout={handleLogout} />
 {/if}
-
-<style>
-	:global(*) { box-sizing: border-box; }
-	:global(body) { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f6f8; color: #1e293b; -webkit-tap-highlight-color: transparent; }
-	.loader { min-height: 100dvh; display: flex; align-items: center; justify-content: center; color: #64748b; }
-</style>
