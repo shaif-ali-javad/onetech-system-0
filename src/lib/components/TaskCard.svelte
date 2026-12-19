@@ -11,9 +11,13 @@
 	}: { task: Task; currentUser: User; users: User[]; onRefresh: () => Promise<void> } = $props();
 
 	let newSubtaskTitle = $state('');
+	let editingSubId = $state<string | null>(null);
+	let editingSubTitle = $state('');
 
+	let isAdmin = $derived(currentUser.role === 'admin');
 	let canManage = $derived(currentUser.role === 'admin' || currentUser.role === 'manager');
 	let isAssignee = $derived(!!task.assigned_to && task.assigned_to === currentUser.id);
+	let canAddSubtask = $derived((isAssignee || isAdmin) && task.status !== 'done');
 	let subtasks = $derived(task.subtasks ?? []);
 
 	async function run(action: () => Promise<void>) {
@@ -23,7 +27,7 @@
 
 	async function handleAddSubtask(e: SubmitEvent) {
 		e.preventDefault();
-		if (!isAssignee || !newSubtaskTitle.trim()) return;
+		if (!canAddSubtask || !newSubtaskTitle.trim()) return;
 
 		const next: Subtask[] = [
 			...subtasks,
@@ -40,8 +44,24 @@
 		await run(() => updateSubtasks(task.id, next));
 	}
 
+	function startEditSubtask(sub: Subtask) {
+		if (!isAdmin) return;
+		editingSubId = sub.id;
+		editingSubTitle = sub.title;
+	}
+
+	async function saveEditSubtask(subId: string) {
+		if (!isAdmin || !editingSubTitle.trim()) return;
+		const next = subtasks.map((s) =>
+			s.id === subId ? { ...s, title: editingSubTitle.trim() } : s
+		);
+		editingSubId = null;
+		editingSubTitle = '';
+		await run(() => updateSubtasks(task.id, next));
+	}
+
 	async function toggleSubtask(subId: string) {
-		if (!isAssignee && !canManage) return;
+		if (!isAssignee && !isAdmin) return;
 		const next = subtasks.map((s) =>
 			s.id === subId
 				? { ...s, done: !s.done, completed_at: !s.done ? new Date().toISOString() : null }
@@ -51,7 +71,7 @@
 	}
 
 	async function removeSubtask(subId: string) {
-		if (!isAssignee && !canManage) return;
+		if (!isAssignee && !isAdmin) return;
 		const next = subtasks.filter((s) => s.id !== subId);
 		await run(() => updateSubtasks(task.id, next));
 	}
@@ -92,8 +112,8 @@
 			{/if}
 		</div>
 
-		<!-- Subtasks Section -->
-		{#if subtasks.length > 0 || (isAssignee && task.status !== 'done')}
+		<!-- Subtasks Section (Visible to Everyone) -->
+		{#if subtasks.length > 0 || canAddSubtask}
 			<div class="mt-3 pt-3 border-t border-slate-100 flex flex-col gap-2">
 				{#if subtasks.length > 0}
 					<p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -102,42 +122,83 @@
 					<ul class="flex flex-col gap-1.5">
 						{#each subtasks as sub (sub.id)}
 							<li class="flex items-start justify-between gap-2 bg-slate-50 px-2.5 py-2 rounded-lg text-xs">
-								<label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
-									<input
-										type="checkbox"
-										checked={sub.done}
-										disabled={!isAssignee && !canManage}
-										onchange={() => toggleSubtask(sub.id)}
-										class="mt-0.5 cursor-pointer"
-									/>
-									<div class="flex flex-col gap-0.5 min-w-0">
-										<span class="font-medium {sub.done ? 'line-through text-slate-400' : 'text-slate-800'}">
-											{sub.title}
-										</span>
-										<span class="text-[10px] text-slate-500">
-											Created: {formatDueTime(sub.created_at)}
-											{#if sub.done && sub.completed_at}
-												• Completed: <strong class="text-emerald-700">{formatDueTime(sub.completed_at)}</strong>
-											{/if}
-										</span>
-									</div>
-								</label>
-								{#if (isAssignee || canManage) && task.status !== 'done'}
-									<button
-										type="button"
-										onclick={() => removeSubtask(sub.id)}
-										class="text-slate-400 hover:text-red-600 font-bold px-1 cursor-pointer"
-										aria-label="Remove subtask"
+								{#if editingSubId === sub.id && isAdmin}
+									<form
+										onsubmit={(e) => {
+											e.preventDefault();
+											saveEditSubtask(sub.id);
+										}}
+										class="flex items-center gap-1.5 flex-1"
 									>
-										×
-									</button>
+										<input
+											bind:value={editingSubTitle}
+											class="flex-1 min-h-8 px-2 text-xs border border-blue-400 rounded-md bg-white"
+											required
+										/>
+										<button
+											type="submit"
+											class="min-h-8 px-2.5 text-[11px] font-semibold bg-blue-600 text-white rounded-md cursor-pointer"
+										>
+											Save
+										</button>
+										<button
+											type="button"
+											onclick={() => (editingSubId = null)}
+											class="min-h-8 px-2 text-[11px] text-slate-500 cursor-pointer"
+										>
+											Cancel
+										</button>
+									</form>
+								{:else}
+									<label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
+										<input
+											type="checkbox"
+											checked={sub.done}
+											disabled={!isAssignee && !isAdmin}
+											onchange={() => toggleSubtask(sub.id)}
+											class="mt-0.5 cursor-pointer"
+										/>
+										<div class="flex flex-col gap-0.5 min-w-0">
+											<span class="font-medium {sub.done ? 'line-through text-slate-400' : 'text-slate-800'}">
+												{sub.title}
+											</span>
+											<span class="text-[10px] text-slate-500">
+												Created: {formatDueTime(sub.created_at)}
+												{#if sub.done && sub.completed_at}
+													• Completed: <strong class="text-emerald-700">{formatDueTime(sub.completed_at)}</strong>
+												{/if}
+											</span>
+										</div>
+									</label>
+
+									<div class="flex items-center gap-1 shrink-0">
+										{#if isAdmin}
+											<button
+												type="button"
+												onclick={() => startEditSubtask(sub)}
+												class="text-[11px] font-semibold text-blue-600 hover:underline px-1 cursor-pointer"
+											>
+												Edit
+											</button>
+										{/if}
+										{#if (isAssignee && task.status !== 'done') || isAdmin}
+											<button
+												type="button"
+												onclick={() => removeSubtask(sub.id)}
+												class="text-slate-400 hover:text-red-600 font-bold px-1 cursor-pointer"
+												aria-label="Remove subtask"
+											>
+												×
+											</button>
+										{/if}
+									</div>
 								{/if}
 							</li>
 						{/each}
 					</ul>
 				{/if}
 
-				{#if isAssignee && task.status !== 'done'}
+				{#if canAddSubtask}
 					<form onsubmit={handleAddSubtask} class="flex gap-1.5 mt-1">
 						<input
 							bind:value={newSubtaskTitle}
