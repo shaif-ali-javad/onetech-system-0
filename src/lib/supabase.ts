@@ -15,22 +15,13 @@ export interface Task {
 	status: 'pending' | 'done';
 }
 
-export interface LineItem {
-	name: string;
-	qty: number;
-	price: number;
-}
-
-export interface SalesDoc {
+export interface Sale {
 	id: string;
-	doc_number: string;
-	type: 'quotation' | 'invoice';
+	title: string;
 	client_name: string;
 	client_phone?: string;
-	items: LineItem[];
-	vat_rate: number;
-	total: number;
-	status: 'draft' | 'sent' | 'paid';
-	created_by: string | null;
+	amount: number;
+	notes?: string;
+	status: 'pending' | 'done';
 	created_at?: string;
 }
