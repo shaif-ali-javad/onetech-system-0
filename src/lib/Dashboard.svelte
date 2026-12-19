@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { Task, User } from '#lib/supabase';
 	import { fetchUsers, createUser, deleteUser } from '#lib/api/users';
-	import { fetchTasks, createTask, claimTask, completeTask, deleteTask } from '#lib/api/tasks';
+	import { fetchTasks, createTask, claimTask, reassignTask, completeTask, deleteTask } from '#lib/api/tasks';
 	import { getUserEmail, formatDueTime, isTaskOverdue } from '#lib/utils/format';
 
 	let { user, onLogout }: { user: User; onLogout: () => void } = $props();
@@ -12,7 +12,7 @@
 
 	let newEmail = $state('');
 	let newPassword = $state('');
-	let newRole = $state<'employee' | 'admin'>('employee');
+	let newRole = $state<'employee' | 'manager' | 'admin'>('employee');
 	let userMsg = $state<{ type: 'error' | 'success'; text: string } | null>(null);
 
 	let taskTitle = $state('');
@@ -21,6 +21,7 @@
 	let taskAssignee = $state('');
 	let filter = $state<'all' | 'pending' | 'done'>('all');
 
+	let canManageTasks = $derived(user.role === 'admin' || user.role === 'manager');
 	let filteredTasks = $derived(filter === 'all' ? tasks : tasks.filter((t) => t.status === filter));
 	let pendingCount = $derived(tasks.filter((t) => t.status === 'pending').length);
 	let doneCount = $derived(tasks.filter((t) => t.status === 'done').length);
@@ -72,6 +73,11 @@
 		await refreshData();
 	}
 
+	async function handleReassign(taskId: string, newAssigneeId: string) {
+		await reassignTask(taskId, newAssigneeId);
+		await refreshData();
+	}
+
 	async function handleCompleteTask(taskId: string) {
 		await completeTask(taskId);
 		await refreshData();
@@ -95,48 +101,54 @@
 </header>
 
 <main class="container">
-	{#if user.role === 'admin'}
-		<div class="admin-grid">
-			<section class="card">
-				<h2>Add Team / Admin Account</h2>
-				{#if userMsg}<div class="alert {userMsg.type}">{userMsg.text}</div>{/if}
+	{#if canManageTasks}
+		<div class="admin-grid" class:single-col={user.role === 'manager'}>
+			{#if user.role === 'admin'}
+				<section class="card">
+					<h2>Add Team / Admin Account</h2>
+					{#if userMsg}<div class="alert {userMsg.type}">{userMsg.text}</div>{/if}
 
-				<form onsubmit={handleCreateUser} class="stack">
-					<input
-						type="email"
-						bind:value={newEmail}
-						autocapitalize="none"
-						style="text-transform: lowercase;"
-						placeholder="user@local.test"
-						required
-					/>
-					<input type="password" bind:value={newPassword} placeholder="Password" required />
-					<div class="role-selector">
-						<label class="role-option">
-							<input type="radio" bind:group={newRole} value="employee" />
-							<span>Employee</span>
-						</label>
-						<label class="role-option">
-							<input type="radio" bind:group={newRole} value="admin" />
-							<span>Admin</span>
-						</label>
-					</div>
-					<button type="submit" class="btn-primary">Create Account</button>
-				</form>
+					<form onsubmit={handleCreateUser} class="stack">
+						<input
+							type="email"
+							bind:value={newEmail}
+							autocapitalize="none"
+							style="text-transform: lowercase;"
+							placeholder="user@local.test"
+							required
+						/>
+						<input type="password" bind:value={newPassword} placeholder="Password" required />
+						<div class="role-selector">
+							<label class="role-option">
+								<input type="radio" bind:group={newRole} value="employee" />
+								<span>Employee</span>
+							</label>
+							<label class="role-option">
+								<input type="radio" bind:group={newRole} value="manager" />
+								<span>Manager</span>
+							</label>
+							<label class="role-option">
+								<input type="radio" bind:group={newRole} value="admin" />
+								<span>Admin</span>
+							</label>
+						</div>
+						<button type="submit" class="btn-primary">Create Account</button>
+					</form>
 
-				<ul class="user-list">
-					{#each users as u (u.id)}
-						<li>
-							<span>{u.email} <strong class="role-badge {u.role}">{u.role}</strong></span>
-							{#if u.id !== user.id}
-								<button type="button" onclick={() => handleDeleteUser(u.id)} class="btn-delete-sm">
-									Delete
-								</button>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</section>
+					<ul class="user-list">
+						{#each users as u (u.id)}
+							<li>
+								<span>{u.email} <strong class="role-badge {u.role}">{u.role}</strong></span>
+								{#if u.id !== user.id}
+									<button type="button" onclick={() => handleDeleteUser(u.id)} class="btn-delete-sm">
+										Delete
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 
 			<section class="card">
 				<h2>Assign New Task</h2>
@@ -178,7 +190,7 @@
 			<div class="task-list">
 				{#each filteredTasks as task (task.id)}
 					<div class="card task-item" class:completed={task.status === 'done'}>
-						<div>
+						<div class="task-main">
 							<p class="task-title">{task.title}</p>
 							{#if task.description}<p class="task-desc">{task.description}</p>{/if}
 							<div class="task-meta">
@@ -195,7 +207,24 @@
 									</span>
 								{/if}
 							</div>
+
+							{#if canManageTasks && task.status !== 'done'}
+								<div class="reassign-row">
+									<label for="reassign-{task.id}">Reassign:</label>
+									<select
+										id="reassign-{task.id}"
+										value={task.assigned_to ?? ''}
+										onchange={(e) => handleReassign(task.id, e.currentTarget.value)}
+									>
+										<option value="">Unassigned (Open)</option>
+										{#each users as u (u.id)}
+											<option value={u.id}>{u.email} ({u.role})</option>
+										{/each}
+									</select>
+								</div>
+							{/if}
 						</div>
+
 						<div class="task-actions">
 							{#if !task.assigned_to && task.status !== 'done'}
 								<button type="button" onclick={() => handleClaimTask(task.id)} class="btn-claim">
@@ -207,7 +236,7 @@
 									Mark Done
 								</button>
 							{/if}
-							{#if user.role === 'admin'}
+							{#if canManageTasks}
 								<button type="button" onclick={() => handleDeleteTask(task.id)} class="btn-delete">
 									Delete
 								</button>
@@ -262,6 +291,10 @@
 		background: #ede9fe;
 		color: #6d28d9;
 	}
+	.role-badge.manager {
+		background: #fef3c7;
+		color: #b45309;
+	}
 	.role-badge.employee {
 		background: #e0f2fe;
 		color: #0369a1;
@@ -290,6 +323,9 @@
 		gap: 1rem;
 		align-items: start;
 	}
+	.admin-grid.single-col {
+		grid-template-columns: 1fr;
+	}
 	.card {
 		background: #fff;
 		border: 1px solid #e2e8f0;
@@ -307,86 +343,86 @@
 	}
 	.role-selector {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.5rem;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.45rem;
 	}
 	.role-option {
 		display: flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.35rem;
 		min-height: 44px;
-		padding: 0.55rem 0.75rem;
+		padding: 0.5rem 0.6rem;
 		border: 1px solid #cbd5e1;
 		border-radius: 8px;
 		background: #f8fafc;
-		font-size: 0.875rem;
+		font-size: 0.825rem;
 		font-weight: 500;
-		cursor: pointer;
-	}
-	input:not([type='radio']),
-	select,
-	textarea {
-		width: 100%;
-		min-height: 44px;
-		padding: 0.65rem 0.75rem;
-		border: 1px solid #cbd5e1;
-		border-radius: 8px;
-		font-size: 16px;
-		font-family: inherit;
-		background: #fff;
-	}
-	textarea {
-		min-height: 80px;
-	}
-	.btn-primary {
-		width: 100%;
-		min-height: 46px;
-		padding: 0.7rem 1.25rem;
-		background: #2563eb;
-		color: #fff;
-		border: none;
-		border-radius: 8px;
-		font-size: 1rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.alert {
-		padding: 0.7rem 0.85rem;
-		border-radius: 8px;
-		font-size: 0.875rem;
-		margin-bottom: 0.75rem;
-	}
-	.alert.error {
-		background: #fef2f2;
-		color: #b91c1c;
-		border: 1px solid #fecaca;
-	}
-	.alert.success {
-		background: #f0fdf4;
-		color: #15803d;
-		border: 1px solid #bbf7d0;
-	}
-	.user-list {
-		list-style: none;
-		margin: 1rem 0 0;
-		padding: 1rem 0 0;
-		border-top: 1px solid #f1f5f9;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-	.user-list li {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.875rem;
-		padding: 0.5rem 0.65rem;
-		background: #f8fafc;
-		border-radius: 8px;
-	}
-	.btn-delete-sm {
-		min-height: 34px;
+cursor: pointer;
+}
+input:not([type='radio']),
+select,
+textarea {
+width: 100%;
+min-height: 44px;
+padding: 0.65rem 0.75rem;
+border: 1px solid #cbd5e1;
+border-radius: 8px;
+font-size: 16px;
+font-family: inherit;
+background: #fff;
+}
+textarea {
+min-height: 80px;
+}
+.btn-primary {
+width: 100%;
+min-height: 46px;
+padding: 0.7rem 1.25rem;
+background: #2563eb;
+color: #fff;
+border: none;
+border-radius: 8px;
+font-size: 1rem;
+font-weight: 600;
+cursor: pointer;
+}
+.alert {
+padding: 0.7rem 0.85rem;
+border-radius: 8px;
+font-size: 0.875rem;
+margin-bottom: 0.75rem;
+}
+.alert.error {
+background: #fef2f2;
+color: #b91c1c;
+border: 1px solid #fecaca;
+}
+.alert.success {
+background: #f0fdf4;
+color: #15803d;
+border: 1px solid #bbf7d0;
+}
+.user-list {
+list-style: none;
+margin: 1rem 0 0;
+padding: 1rem 0 0;
+border-top: 1px solid #f1f5f9;
+display: flex;
+flex-direction: column;
+gap: 0.5rem;
+}
+.user-list li {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 0.5rem;
+font-size: 0.875rem;
+padding: 0.5rem 0.65rem;
+background: #f8fafc;
+border-radius: 8px;
+}
+.btn-delete-sm {
+min-height: 34px;
 padding: 0.3rem 0.65rem;
 background: transparent;
 color: #dc2626;
@@ -441,6 +477,10 @@ display: flex;
 justify-content: space-between;
 align-items: flex-start;
 gap: 1rem;
+}
+.task-main {
+flex: 1;
+min-width: 0;
 }
 .task-item.completed {
 opacity: 0.75;
@@ -506,6 +546,24 @@ background: #fef2f2;
 color: #dc2626;
 font-weight: 600;
 }
+.reassign-row {
+margin-top: 0.75rem;
+display: flex;
+align-items: center;
+gap: 0.5rem;
+max-width: 340px;
+}
+.reassign-row label {
+font-size: 0.8rem;
+font-weight: 600;
+color: #475569;
+white-space: nowrap;
+}
+.reassign-row select {
+min-height: 36px;
+padding: 0.35rem 0.6rem;
+font-size: 0.85rem;
+}
 .task-actions {
 display: flex;
 gap: 0.5rem;
@@ -550,6 +608,9 @@ grid-template-columns: 1fr;
 }
 .email {
 display: none;
+}
+.reassign-row {
+max-width: 100%;
 }
 .task-item {
 flex-direction: column;

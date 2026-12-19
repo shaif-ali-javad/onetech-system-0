@@ -8,7 +8,7 @@ export async function fetchUsers(): Promise<User[]> {
 export async function createUser(
 	email: string,
 	password: string,
-	role: 'admin' | 'employee'
+	role: 'admin' | 'manager' | 'employee'
 ): Promise<{ ok: boolean; error?: string }> {
 	const cleanEmail = email.trim().toLowerCase();
 	const { error } = await sb.from('users').insert({
@@ -23,6 +23,7 @@ export async function createUser(
 	}
 	return { ok: true };
 }
+
 
 export async function deleteUser(userId: string): Promise<void> {
 	await sb.from('users').delete().eq('id', userId);

@@ -31,6 +31,13 @@ export async function claimTask(taskId: string, userId: string): Promise<void> {
 		.is('assigned_to', null);
 }
 
+export async function reassignTask(taskId: string, newAssigneeId: string): Promise<void> {
+	await sb
+		.from('tasks')
+		.update({ assigned_to: newAssigneeId || null })
+		.eq('id', taskId);
+}
+
 export async function completeTask(taskId: string): Promise<void> {
 	await sb
 		.from('tasks')
@@ -38,7 +45,6 @@ export async function completeTask(taskId: string): Promise<void> {
 		.eq('id', taskId)
 		.not('assigned_to', 'is', null);
 }
-
 
 export async function deleteTask(taskId: string): Promise<void> {
 	await sb.from('tasks').delete().eq('id', taskId);
