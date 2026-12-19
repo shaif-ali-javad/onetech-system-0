@@ -1,4 +1,4 @@
-const CACHE = 'onetech-v3';
+const CACHE = 'onetech-v4';
 
 self.addEventListener('install', () => {
 	self.skipWaiting();
@@ -24,6 +24,6 @@ self.addEventListener('fetch', (event) => {
 				}
 				return res;
 			})
-			.catch(() => caches.match(event.request))
+			.catch(() => caches.match(event.request).then((r) => r || Response.error()))
 	);
 });
