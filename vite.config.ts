@@ -9,10 +9,7 @@ export default defineConfig({
 		sveltekit({
 			adapter: adapter({
 				fallback: 'index.html'
-			}),
-			paths: {
-				base: process.argv.includes('dev') ? '' : '/onetech-system-0'
-			}
+			})
 		})
 	]
 });

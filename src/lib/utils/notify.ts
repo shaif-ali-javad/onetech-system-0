@@ -6,7 +6,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
 	return result === 'granted';
 }
 
-export function sendDeviceNotification(title: string, body: string): void {
+export async function sendDeviceNotification(title: string, body: string): Promise<void> {
 	if (typeof window === 'undefined' || !('Notification' in window)) return;
 	if (Notification.permission !== 'granted') return;
 
@@ -14,15 +14,21 @@ export function sendDeviceNotification(title: string, body: string): void {
 		navigator.vibrate([150, 80, 150]);
 	}
 
-	if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-		navigator.serviceWorker.ready.then((reg) => {
-			reg.showNotification(title, {
-				body,
-				icon: './icon-192.png',
-				badge: './icon-192.png'
-			});
-		});
-	} else {
-		new Notification(title, { body, icon: './icon-192.png' });
+	try {
+		if ('serviceWorker' in navigator) {
+			const reg = await navigator.serviceWorker.getRegistration();
+			if (reg) {
+				await reg.showNotification(title, {
+					body,
+					icon: '/onetech-192.png',
+					badge: '/onetech-192.png'
+				});
+				return;
+			}
+		}
+	} catch {
+		// Fall through to standard Notification API
 	}
+
+	new Notification(title, { body, icon: '/onetech-192.png' });
 }

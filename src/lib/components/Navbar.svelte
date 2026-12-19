@@ -17,8 +17,11 @@
 		}
 	});
 
-	async function enableAlerts() {
+		async function enableAlerts() {
 		notifyEnabled = await requestNotificationPermission();
+		if (notifyEnabled) {
+			sendDeviceNotification('Onetech Alerts Enabled', 'You will now receive live task updates.');
+		}
 	}
 
 	const badge = (r: string) =>
