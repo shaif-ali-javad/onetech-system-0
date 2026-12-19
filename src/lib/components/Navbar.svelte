@@ -1,9 +1,25 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import type { User } from '#lib/supabase';
+	import { requestNotificationPermission } from '#lib/utils/notify';
 
 	let { user, onLogout }: { user: User; onLogout: () => void } = $props();
+
+	let notifyEnabled = $state(false);
+	let canNotify = $state(false);
+
+	onMount(() => {
+		if ('Notification' in window) {
+			canNotify = true;
+			notifyEnabled = Notification.permission === 'granted';
+		}
+	});
+
+	async function enableAlerts() {
+		notifyEnabled = await requestNotificationPermission();
+	}
 
 	const badge = (r: string) =>
 		r === 'admin'
@@ -21,7 +37,16 @@
 			<div class="font-bold text-slate-900">
 				OneTech <span class="font-normal text-slate-500">Workspace</span>
 			</div>
-			<div class="flex items-center gap-2 text-sm">
+			<div class="flex items-center gap-1.5 text-sm">
+				{#if canNotify && !notifyEnabled}
+					<button
+						type="button"
+						onclick={enableAlerts}
+						class="min-h-8 px-2.5 text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg cursor-pointer"
+					>
+						Enable Alerts
+					</button>
+				{/if}
 				<span class="hidden sm:inline text-slate-600">{user.email}</span>
 				<span class="uppercase text-[11px] font-bold px-2.5 py-0.5 rounded-full {badge(user.role)}">
 					{user.role}
