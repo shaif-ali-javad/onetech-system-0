@@ -27,32 +27,27 @@
 		<div style="display: contents">
 			<script>
 				{
-					__sveltekit_1wcz4am = {
+					__sveltekit_h0mjiv = {
 						base: "",
-						version: "1797715879879"
+						version: "1797716241269"
 					};
 
 					const element = document.currentScript.parentElement;
 
 					import("/_app/immutable/entry/start.C--zi6K9.js").then(async (kit) => {
-						kit.init(__sveltekit_1wcz4am);
+						kit.init(__sveltekit_h0mjiv);
 						const app = await import("/_app/immutable/entry/app.B9k8PtuL.js");
 						kit.start(app, element);
 					});
-
-					if ('serviceWorker' in navigator) {
-						const script_url = '/service-worker.js';
-						const policy = globalThis?.window?.trustedTypes?.createPolicy(
-							'sveltekit-trusted-url',
-							{ createScriptURL(url) { return url; } }
-						);
-						const sanitised = policy?.createScriptURL(script_url) ?? script_url;
-						addEventListener('load', function () {
-							navigator.serviceWorker.register(sanitised, { type: 'module' });
-						});
-					}
 				}
 			</script>
 		</div>
+		<script>
+			if ('serviceWorker' in navigator) {
+				window.addEventListener('load', () => {
+					navigator.serviceWorker.register('/sw.js');
+				});
+			}
+		</script>
 	</body>
 </html>
