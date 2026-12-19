@@ -1,19 +1,19 @@
 {
 	"name": "OneTech Workspace",
 	"short_name": "OneTech",
-	"start_url": "/onetech-system-0/",
-	"scope": "/onetech-system-0/",
+	"start_url": ".",
+	"scope": ".",
 	"display": "standalone",
 	"background_color": "#f4f6f8",
 	"theme_color": "#2563eb",
 	"icons": [
 		{
-			"src": "/onetech-system-0/icon-192.png",
+			"src": "icon-192.png",
 			"sizes": "192x192",
 			"type": "image/png"
 		},
 		{
-			"src": "/onetech-system-0/icon-512.png",
+			"src": "icon-512.png",
 			"sizes": "512x512",
 			"type": "image/png"
 		}
