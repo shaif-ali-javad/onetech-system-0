@@ -34,9 +34,11 @@
 <header class="sticky top-0 z-10 bg-white border-b border-slate-200">
 	<div class="max-w-3xl mx-auto px-4 pt-3 pb-2 flex flex-col gap-2.5">
 		<div class="flex justify-between items-center gap-2">
-			<div class="font-bold text-slate-900">
-				OneTech <span class="font-normal text-slate-500">Workspace</span>
-			</div>
+			<a href={resolve('/')} class="flex items-center gap-2 font-bold text-slate-900">
+				<img src={resolve('/logo.webp')} alt="Onetech" class="w-7 h-7 rounded-md object-contain" />
+				<span>Onetech <span class="font-normal text-slate-500">Workspace</span></span>
+			</a>
+
 			<div class="flex items-center gap-1.5 text-sm">
 				{#if canNotify && !notifyEnabled}
 					<button

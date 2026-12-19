@@ -1,6 +1,6 @@
 {
-	"name": "OneTech Workspace",
-	"short_name": "OneTech",
+	"name": "Onetech Workspace",
+	"short_name": "Onetech",
 	"start_url": ".",
 	"scope": ".",
 	"display": "standalone",

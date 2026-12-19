@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { User } from '#lib/supabase';
 	import { loginUser } from '#lib/api/auth';
 
@@ -13,8 +14,10 @@
 		e.preventDefault();
 		errorMsg = '';
 		busy = true;
+
 		const loggedInUser = await loginUser(email, password);
 		busy = false;
+
 		if (!loggedInUser) {
 			errorMsg = 'Invalid email or password.';
 			return;
@@ -26,12 +29,19 @@
 <div class="min-h-dvh flex items-center justify-center p-4 bg-slate-100 text-slate-800">
 	<div class="w-full max-w-sm bg-white p-7 rounded-2xl border border-slate-200 shadow-sm">
 		<div class="text-center mb-6">
-			<h1 class="text-2xl font-bold text-slate-900">OneTech</h1>
+			<img
+				src={resolve('/logo.webp')}
+				alt="Onetech Logo"
+				class="w-16 h-16 mx-auto mb-3 rounded-xl object-contain"
+			/>
+			<h1 class="text-2xl font-bold text-slate-900">Onetech</h1>
 			<p class="text-sm text-slate-500 mt-1">Work Management System</p>
 		</div>
 
 		{#if errorMsg}
-			<div class="p-3 mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">{errorMsg}</div>
+			<div class="p-3 mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
+				{errorMsg}
+			</div>
 		{/if}
 
 		<form onsubmit={handleSubmit} class="flex flex-col gap-3.5">
