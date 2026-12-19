@@ -1,4 +1,4 @@
-import { sb, type Task } from '#lib/supabase';
+import { sb, type Subtask, type Task } from '#lib/supabase';
 
 export async function fetchTasks(): Promise<Task[]> {
 	const { data } = await sb
@@ -19,7 +19,8 @@ export async function createTask(
 		description: description.trim(),
 		due_at: dueAt,
 		assigned_to: assignedTo || null,
-		status: 'pending'
+		status: 'pending',
+		subtasks: []
 	});
 }
 
@@ -41,9 +42,16 @@ export async function reassignTask(taskId: string, newAssigneeId: string): Promi
 export async function completeTask(taskId: string): Promise<void> {
 	await sb
 		.from('tasks')
-		.update({ status: 'done' })
+		.update({
+			status: 'done',
+			completed_at: new Date().toISOString()
+		})
 		.eq('id', taskId)
 		.not('assigned_to', 'is', null);
+}
+
+export async function updateSubtasks(taskId: string, subtasks: Subtask[]): Promise<void> {
+	await sb.from('tasks').update({ subtasks }).eq('id', taskId);
 }
 
 export async function deleteTask(taskId: string): Promise<void> {
